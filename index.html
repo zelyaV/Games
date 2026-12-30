@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ятзи</title>
+<meta name="claude:search" content="Гра в кості Ятзи (Yatzy) з чотирма колонками: кидки п'яти кубиків і таблиця очок для двох гравців.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#0d3b2e}
+body{font-family:ui-rounded,-apple-system,system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 50% 0,#1d6b50,#0d3b2e 70%);height:100vh;height:100dvh;max-width:480px;margin:auto;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit;border:0;background:none}
+header{display:flex;gap:8px;align-items:stretch}
+.pl{flex:1;border-radius:14px;padding:5px 12px;background:#0004;text-align:left;border:2px solid transparent;display:flex;justify-content:space-between;align-items:center}
+.pl b{font-size:22px}.pl span{font-size:13px;opacity:.85}
+.pl.on{background:#fbf6e9;color:#1c2b25}.pl.turn{border-color:#ffc94a;box-shadow:0 0 12px #ffc94a88}
+#menu{width:40px;border-radius:14px;background:#0004;font-size:20px}
+#status{text-align:center;font-size:13px;min-height:17px;color:#ffe9b0;font-weight:600}
+#sheet{flex:1;min-height:0;overflow:auto;background:#fbf6e9;color:#1c2b25;border-radius:16px;padding:4px 6px;box-shadow:0 8px 24px #0006}
+table{width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+td,th{text-align:center;font-size:15px;font-weight:600;border-bottom:1px solid #e6dcc3;height:23px}
+th{font-size:11px;color:#6b6250;line-height:1.1;height:32px}th i{display:block;font-style:normal;font-size:15px;color:#1d6b50}
+td+td,th+th{border-left:1px solid #e6dcc3}
+td.n{text-align:left;font-size:12px;color:#5c5444;padding-left:4px;white-space:nowrap}
+td.can{background:#ffe7a3;color:#7a5200;cursor:pointer}td.zero{background:#f8dcd6;color:#a5331f;cursor:pointer}
+td.ask{color:#c48a12;cursor:pointer}
+td.ord{background:#ffc94a;box-shadow:inset 0 0 0 2px #b26b00}
+tr.sum td{background:#efe6cf;font-size:13px}tr.sum em{font-style:normal;color:#b3261e;font-size:11px}
+tr.all td{font-size:16px;border:0;color:#1d6b50}
+.mini{display:inline-grid;vertical-align:middle;width:17px;height:17px;background:#fff;border:1px solid #c9bd9d;border-radius:4px;padding:2px}
+.mini,.die{grid-template:repeat(3,1fr)/repeat(3,1fr)}
+.pip{border-radius:50%;background:#1c2b25;place-self:center;width:80%;aspect-ratio:1}
+#dice{display:flex;gap:9px;justify-content:center}
+.die{display:grid;width:min(62px,17vw);aspect-ratio:1;padding:8px;border-radius:14px;background:linear-gradient(145deg,#fff,#e8e2d2);box-shadow:0 5px 0 #b9b09a,0 8px 12px #0006;transition:transform .15s}
+.die .pip{width:11px}
+.die.held{background:linear-gradient(145deg,#ffe08a,#ffbe2e);box-shadow:0 2px 0 #a8730a,0 0 0 3px #fff8;transform:translateY(3px)}
+.die.idle{opacity:.55}
+.die.spin{animation:spin .55s ease-out}
+@keyframes spin{0%{transform:translateY(-22px) rotate(-200deg) scale(.8)}60%{transform:translateY(3px) rotate(15deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.die.spin{animation:none}}
+.big{width:100%;margin-top:2px;padding:13px;border-radius:16px;font-size:18px;font-weight:700;background:linear-gradient(#ffd45e,#f5a623);color:#3b2600;box-shadow:0 4px 0 #a96f0c}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 #a96f0c}
+.big:disabled{opacity:.45}
+dialog{margin:auto auto 0;width:100%;max-width:480px;border:0;border-radius:22px 22px 0 0;background:#fbf6e9;color:#1c2b25;padding:20px 16px calc(env(safe-area-inset-bottom) + 16px)}
+dialog::backdrop{background:#0008}
+dialog p{text-align:center;font-weight:700;font-size:17px;margin-bottom:14px}
+.row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1;min-width:0;padding:12px;border-radius:12px;background:#e9dfc6;font-weight:600}
+.row .big{padding:12px;margin:0;background:linear-gradient(#ffd45e,#f5a623)}
+.row input{background:#fff;border:1px solid #c9bd9d;font-weight:400;user-select:text;-webkit-user-select:text}
+details{margin-top:14px;font-size:14px}
+[hidden]{display:none!important}
+.x{display:block;margin:auto;width:40%;height:13px;stroke:#a5331f;stroke-width:2.5;stroke-linecap:round}.x path{vector-effect:non-scaling-stroke}
+.names label{display:block;font-size:13px;margin-top:8px}.names input{width:100%;padding:10px;border-radius:10px;background:#fff;border:1px solid #c9bd9d;user-select:text;-webkit-user-select:text}
+#rules{max-height:85dvh;overflow:auto;font-size:14px;line-height:1.4}#rules h3{margin:12px 0 4px;font-size:15px}#rules ul{padding-left:18px}#rules p{text-align:left;font-weight:400;font-size:14px;margin:0}
+@media (max-height:680px){td,th{height:19px;font-size:13px;line-height:1}th{height:28px}th i{font-size:12px}.mini{width:14px;height:14px;padding:1px}.die{width:48px;padding:6px}.die .pip{width:8px}.big{padding:9px}.pl b{font-size:18px}body{gap:5px}tr.all td{font-size:14px}}
+</style>
+</head>
+<body>
+<header><div id="tabs" style="display:contents"></div><button id="menu" aria-label="Меню">☰</button></header>
+<div id="status"></div>
+<div id="sheet"><table id="board"></table></div>
+<div id="dice"></div>
+<button class="big" id="roll"></button>
+<dialog id="more">
+<div class="names"><label id="l0">Ваше ім’я<input id="n0" maxlength="12"></label><label id="l1">Ім’я другого гравця<input id="n1" maxlength="12"></label></div>
+<div class="row"><button id="vsbot">Грати з ботом</button><button id="new">Нова гра удвох</button></div>
+<div class="row"><button id="showrules">Правила</button><button id="invite">Запросити друга</button></div>
+<details><summary>Гра на відстані: налаштування</summary>
+<p style="font-size:13px;font-weight:400;margin:8px 0 0">Адреса бази Firebase. Без неї гра працює на одному телефоні.</p>
+<div class="row"><input id="dburl" placeholder="https://....firebaseio.com"><button id="savedb" style="flex:0 0 auto">Зберегти</button></div></details>
+<form method="dialog" class="row"><button>Готово</button></form>
+</dialog>
+<dialog id="rules">
+<p style="text-align:center;font-weight:700;font-size:18px">Правила</p>
+<h3>Хід</h3><ul><li>5 кубиків, до 3 кидків. Кубики, які хочете залишити, натисніть.</li><li>Після ходу треба записати результат в одну клітинку. Самому викреслювати не можна: хрестик ставиться, лише коли кидок нікуди не підходить.</li></ul>
+<h3>Колонки</h3><ul><li><b>Вільна</b>: будь-яка клітинка.</li><li><b>Вниз</b>: по порядку зверху вниз.</li><li><b>Вверх</b>: по порядку знизу вгору.</li><li><b>Заказ</b>: після першого кидка замовляєте клітинку, і результат пишеться тільки в неї. Не зібрали: хрестик (у школі мінус).</li></ul>
+<h3>Школа (1–6)</h3><ul><li>Очки = (кількість кубиків − 3) × номінал. Три однакові дають 0.</li><li>Якщо сума школи в заповненій колонці мінусова, ще штраф −60.</li></ul>
+<h3>Комбінації</h3><ul><li><b>Пара, 2 пари, Сет, Каре</b>: сума кубиків комбінації. 4 однакові теж дві пари.</li><li><b>Стріт 1–5</b>: 15. <b>Стріт 2–6</b>: 20.</li><li><b>Фул хауз</b>: 3 + 2, сума всіх (5 однакових теж).</li><li><b>Сума</b>: сума всіх кубиків.</li><li><b>Покер</b> (5 однакових): 50, 60, 70, 80, 90, 100 за номіналом від 1 до 6.</li></ul>
+<h3>Подвоєння</h3><p>Комбінація з першого кидка пишеться ×2. Крім школи, суми та покеру.</p>
+<form method="dialog" class="row"><button>Закрити</button></form>
+</dialog>
+<dialog id="dlg"><p id="q"></p><form method="dialog" class="row"><button value="">Ні</button><button class="big" value="y">Так</button></form></dialog>
+<script>
+/* RULES */
+const COLS=['Вільна','Вниз','Вверх','Заказ'];
+const ROWS=['1','2','3','4','5','6','Пара','2 пари','Сет','Каре','Стріт 1–5','Стріт 2–6','Фул хауз','Сума','Покер'];
+function score(row,dice,first){
+  const c=[0,0,0,0,0,0,0];dice.forEach(d=>c[d]++);
+  const sum=dice.reduce((a,b)=>a+b,0);
+  const top=n=>{for(let f=6;f;f--)if(c[f]>=n)return f;return 0};
+  if(row<6)return (c[row+1]-3)*(row+1);
+  let v=null;
+  if(row==6&&top(2))v=2*top(2);
+  if(row==7){const p=[];for(let f=6;f;f--)for(let k=0;k<Math.floor(c[f]/2);k++)p.push(f);if(p.length>1)v=2*(p[0]+p[1]);}
+  if(row==10&&[1,2,3,4,5].every(f=>c[f]))v=15;
+  if(row==11&&[2,3,4,5,6].every(f=>c[f]))v=20;
+  if(row==8&&top(3))v=3*top(3);
+  if(row==9&&top(4))v=4*top(4);
+  if(row==12&&(c.includes(5)||(c.includes(3)&&c.includes(2))))v=sum;
+  if(row==13)return sum;
+  if(row==14)return top(5)?40+10*top(5):null;
+  return v===null?null:(first?v*2:v);
+}
+function open(col,p){ // available rows in a column
+  const free=ROWS.map((_,i)=>i).filter(i=>p[col][i]===null);
+  if(col==1)return free.slice(0,1);
+  if(col==2)return free.slice(-1);
+  return free;
+}
+function moves(p,dice,rolls,order){ // {"col-row": points}
+  if(!rolls)return {};
+  let cells=[];
+  if(order!==null)cells=[[3,order]];
+  else [0,1,2].forEach(c=>open(c,p).forEach(r=>cells.push([c,r])));
+  const m={};
+  cells.forEach(([c,r])=>{const s=score(r,dice,rolls==1);if(s!==null)m[c+'-'+r]=s});
+  // nothing fits: the player picks where the zero goes
+  if(!Object.keys(m).length)cells.forEach(([c,r])=>m[c+'-'+r]=0);
+  return m;
+}
+function totals(col){
+  const school=col.slice(0,6).reduce((a,v)=>a+(v||0),0);
+  const full=col.slice(0,6).every(v=>v!==null);
+  const fine=full&&school<0?-60:0;
+  return {school,fine,all:school+fine+col.slice(6).reduce((a,v)=>a+(v||0),0)};
+}
+const total=p=>p.reduce((a,c)=>a+totals(c).all,0);
+const blank=bot=>({v:2,bot:!!bot,players:[0,1].map(()=>COLS.map(()=>ROWS.map(()=>null))),turn:0,dice:[1,2,3,4,5],held:[0,0,0,0,0],rolls:0,order:null});
+// bot: what a result is worth compared with a typical one for that row
+const PAR=[0,0,0,0,0,0,14,18,13,10,6,7,18,22,8];
+const worth=(row,pts)=>row<6?pts*2.2+4:pts-PAR[row]-(pts?0:6);
+const best=(m)=>Object.entries(m).map(([k,pts])=>{const [c,r]=k.split('-').map(Number);return {c,r,pts,w:worth(r,pts)}}).sort((a,b)=>b.w-a.w)[0];
+const rnd=()=>1+Math.random()*6|0;
+function bestHold(p,dice,order){ // try all 32 ways to keep dice
+  let top={w:-1e9};
+  for(let mask=0;mask<32;mask++){let sum=0;
+    for(let n=0;n<150;n++){const d=dice.map((x,i)=>mask>>i&1?x:rnd());sum+=best(moves(p,d,2,order)).w}
+    if(sum/150>top.w)top={w:sum/150,held:dice.map((_,i)=>mask>>i&1)}}
+  return top;
+}
+function botOrder(p,dice){ // declare after the first roll, or not
+  const rows=open(3,p);if(!rows.length)return null;
+  const forced=![0,1,2].some(c=>open(c,p).length);
+  const now=rows.map(r=>({r,w:score(r,dice,true)===null?-1e9:worth(r,score(r,dice,true))})).sort((a,b)=>b.w-a.w)[0];
+  if(now.w>=8)return now.r;
+  return forced?rows.map(r=>({r,w:bestHold(p,dice,r).w})).sort((a,b)=>b.w-a.w)[0].r:null;
+}
+/* END RULES */
+const ask=text=>new Promise(res=>{const d=document.getElementById('dlg');document.getElementById('q').textContent=text;d.returnValue='';d.onclose=()=>res(d.returnValue==='y');d.showModal()});
+
+const q=new URLSearchParams(location.search);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const db=(q.get('db')||'').replace(/\/+$/,''), gid=q.get('g'), me=db?Number(q.get('p')||0):null;
+const url=db&&gid?`${db}/games/${encodeURIComponent(gid)}.json`:null;
+const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(36).padStart(2,'0')).join('');
+let names=['',''], S=blank(), view=me||0, ready=!url, error='', saving=false, ver=0;
+const $=id=>document.getElementById(id);
+const die=()=>{const a=new Uint8Array(1);do crypto.getRandomValues(a);while(a[0]>=252);return a[0]%6+1};
+const myTurn=()=>ready&&!saving&&(me===null?!(S.bot&&S.turn===1):S.turn===me);
+const name=i=>S.bot&&i===1?'Бот':names[i]||(me===null?'Гравець '+(i+1):(i===me?'Я':'Друг'));
+const over=()=>S.players.every(p=>p.every(c=>c.every(v=>v!==null)));
+
+async function save(next){
+  if(!url){S=next;store.set('yatzy2',JSON.stringify(S));render();return}
+  saving=true;ver++;render();
+  try{
+    const r=await fetch(url,{method:'PATCH',body:JSON.stringify({s:JSON.stringify(next)})});
+    if(!r.ok)throw 0;
+    S=next;error='';
+  }catch(e){error='Не вдалося зберегти. Перевірте інтернет і базу, потім повторіть.'}
+  saving=false;render();
+}
+async function load(){
+  const seen=ver;
+  try{
+    const r=await fetch(url,{cache:'no-store'});
+    if(!r.ok)throw 0;
+    const d=await r.json();
+    if(saving||seen!==ver)return;
+    error='';ready=true;
+    if(d)[0,1].forEach(i=>names[i]=String(d['n'+i]||'').slice(0,12));
+    const n=d&&d.s?JSON.parse(d.s):null;
+    if(n&&n.v===2){if(n.turn!==S.turn)view=me;S=n;render()}
+    else await save(S);
+    const mineName=store.get('yatzy-name');
+    if(mineName&&names[me]!==mineName.slice(0,12))await setName(me,mineName);
+  }catch(e){error='Немає зв’язку з базою.';render()}
+}
+const PIPS=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
+const face=(el,n)=>PIPS[n].forEach(k=>{const i=document.createElement('i');i.className='pip';i.style.gridArea=`${Math.ceil(k/3)}/${(k-1)%3+1}`;el.append(i)});
+let seenRoll=0;
+function render(){
+  const p=S.players[view], t=S.turn, end=over();
+  const mine=myTurn()&&view===t&&!end;
+  const m=mine?moves(S.players[t],S.dice,S.rolls,S.order):{};
+  const a=total(S.players[0]),b=total(S.players[1]);
+  let st=end?(a===b?'Нічия!':'🏆 Переміг: '+name(a>b?0:1)):(me===null?'Хід: '+name(t):t===me?'Ваш хід':'Хід: '+name(t));
+  if(!end&&S.order!==null)st+=' · заказано: '+ROWS[S.order];
+  $('status').textContent=error||st;
+  // animate only when a new roll arrives, mine or the friend's
+  const fresh=S.rolls>seenRoll; if(!saving)seenRoll=S.rolls;
+  $('dice').innerHTML='';
+  S.dice.forEach((d,i)=>{const e=document.createElement('button');
+    e.className='die'+(S.held[i]?' held':'')+(S.rolls?'':' idle')+(fresh&&!S.held[i]?' spin':'');
+    e.setAttribute('aria-label','Кубик '+d);face(e,d);
+    e.disabled=!myTurn()||!S.rolls||S.rolls>=3;
+    e.onclick=()=>{const n=structuredClone(S);n.held[i]^=1;save(n)};$('dice').append(e)});
+  $('roll').textContent=end?'Гру завершено':S.rolls>=3?'Запишіть результат':'Кинути  '+'●'.repeat(3-S.rolls)+'○'.repeat(S.rolls);
+  $('roll').disabled=!myTurn()||end||S.rolls>=3;
+  $('tabs').innerHTML='';
+  [0,1].forEach(i=>{const e=document.createElement('button');e.className='pl'+(i===view?' on':'')+(i===t&&!end?' turn':'');
+    const n=document.createElement('span');n.textContent=name(i);const v=document.createElement('b');v.textContent=total(S.players[i]);e.append(n,v);
+    e.onclick=()=>{view=i;render()};$('tabs').append(e)});
+  const tb=$('board');tb.innerHTML='';
+  const tr=(cls)=>{const r=tb.insertRow();if(cls)r.className=cls;return r};
+  const cross=(c)=>{c.innerHTML='<svg class="x" viewBox="0 0 10 10" preserveAspectRatio="none" role="img" aria-label="викреслено"><path d="M1 1L9 9M9 1L1 9"/></svg>'};
+  const cell=(r,text,cls)=>{const c=r.insertCell();c.textContent=text;if(cls)c.className=cls;return c};
+  const h=tr();[['',''],['✱','Вільна'],['↓','Вниз'],['↑','Вверх'],['◎','Заказ']].forEach(([ic,x])=>{const c=document.createElement('th'),i=document.createElement('i');i.textContent=ic;c.append(i,x);h.append(c)});
+  ROWS.forEach((label,row)=>{
+    let r=tr();const lc=cell(r,row<6?'':label,'n');
+    if(row<6){const d=document.createElement('span');d.className='mini';face(d,row+1);lc.append(d)}
+    COLS.forEach((_,col)=>{
+      const v=p[col][row], k=col+'-'+row;
+      const canOrder=mine&&col===3&&S.rolls===1&&v===null;
+      const c=cell(r,v===null?'':v);
+      if(v===0&&row>=6)cross(c);
+      if(view===t&&col===3&&S.order===row)c.className='ord';
+      if(k in m){c.textContent=m[k];if(m[k]===0&&row>=6)cross(c);c.classList.add(m[k]>0||row<6?'can':'zero');
+        c.onclick=async()=>{if(!await ask(m[k]===0&&row>=6?`Викреслити «${label}», ${COLS[col]}?`:`Записати ${m[k]} у «${label}», ${COLS[col]}?`))return;
+          const n=structuredClone(S);n.players[t][col][row]=m[k];n.turn=1-t;n.rolls=0;n.held=[0,0,0,0,0];n.order=null;
+          if(me===null)view=n.turn;save(n)}}
+      else if(canOrder&&S.order===null){c.textContent='◎';c.className='ask';
+        c.onclick=async()=>{if(!await ask(`Заказати «${label}»? Змінити не можна.`))return;const n=structuredClone(S);n.order=row;save(n)}}
+    });
+    if(row===5){
+      r=tr('sum');cell(r,'Школа','n');p.forEach(c=>{const x=totals(c),td=cell(r,x.school);if(x.fine){const e=document.createElement('em');e.textContent=' '+x.fine;td.append(e)}});
+    }
+  });
+  const r=tr('sum all');cell(r,'Разом','n');p.forEach(c=>cell(r,totals(c).all));
+  $('invite').hidden=!url||me!==0;
+  bot();
+}
+$('roll').onclick=()=>{const n=structuredClone(S);n.dice=n.dice.map((d,i)=>n.held[i]?d:die());n.rolls++;view=n.turn;save(n)};
+$('menu').onclick=()=>$('more').showModal();
+$('dburl').value=db;
+if(/claude/.test(location.hostname))document.querySelector('details').hidden=true; // preview cannot reach outside databases
+$('savedb').onclick=()=>{const v=$('dburl').value.trim().replace(/\/+$/,'');
+  if(v&&!v.startsWith('https://'))return alert('Адреса має починатися з https://');
+  location.search=v?new URLSearchParams({db:v,g:newId(),p:0}):''};
+async function newGame(withBot){
+  $('more').close();if(!await ask(withBot?'Почати гру з ботом?':'Почати нову гру?'))return;
+  if(db&&!withBot){location.search=new URLSearchParams({db,g:newId(),p:0});return}
+  if(db){store.set('yatzy2',JSON.stringify(blank(true)));location.search='';return}
+  view=0;save(blank(withBot))}
+$('new').onclick=()=>newGame(false);
+$('vsbot').onclick=()=>newGame(true);
+$('showrules').onclick=()=>{$('more').close();$('rules').showModal()};
+async function setName(i,v){
+  names[i]=v.trim().slice(0,12);
+  if(!url)store.set('yatzy-names',JSON.stringify(names));
+  if(me===null?i===0:i===me)store.set('yatzy-name',names[i]);
+  if(url){ver++;try{await fetch(url,{method:'PATCH',body:JSON.stringify({['n'+i]:names[i]})})}catch(e){error='Ім’я не збереглося. Перевірте інтернет.'}}
+  render()}
+$('menu').addEventListener('click',()=>{const a=me===null?0:me;
+  $('n0').value=names[a];$('n1').value=names[1]||'';$('l1').hidden=!!url||S.bot});
+$('n0').onchange=e=>setName(me===null?0:me,e.target.value);
+$('n1').onchange=e=>setName(1,e.target.value);
+let botBusy=false;
+async function bot(){
+  if(botBusy||!S.bot||S.turn!==1||over())return;
+  botBusy=true;const game=S, wait=()=>new Promise(f=>setTimeout(f,900));
+  let n=structuredClone(S);view=1;
+  const show=()=>{if(S!==game&&S!==shown)return false;S=shown=structuredClone(n);store.set('yatzy2',JSON.stringify(S));render();return true};
+  let shown=game;
+  while(true){
+    await wait();
+    if(n.rolls){
+      const p=n.players[1], now=best(moves(p,n.dice,n.rolls,n.order));
+      const keep=n.rolls<3?bestHold(p,n.dice,n.order):null;
+      if(!keep||now.w>=keep.w){n.players[1][now.c][now.r]=now.pts;n.turn=0;n.rolls=0;n.held=[0,0,0,0,0];n.order=null;view=1;botBusy=false;show();await wait();await wait();if(S===shown&&view===1){view=0;render()}return}
+      n.held=keep.held;if(!show())break;await wait();
+    }
+    n.dice=n.dice.map((d,i)=>n.held[i]?d:die());n.rolls++;
+    if(!show())break;
+    if(n.rolls===1){const o=botOrder(n.players[1],n.dice);if(o!==null){await wait();n.order=o;if(!show())break}}
+  }
+  botBusy=false;render(); // a new game was started meanwhile
+}
+$('invite').onclick=async()=>{const link=location.origin+location.pathname+'?'+new URLSearchParams({db,g:gid,p:1});
+  try{if(navigator.share)await navigator.share({url:link});else{await navigator.clipboard.writeText(link);alert('Посилання скопійовано')}}catch(e){prompt('Посилання для друга:',link)}};
+try{const x=JSON.parse(store.get('yatzy-names'));if(!url&&x)names=x}catch(e){}
+if(!url&&!names[0])names[0]=store.get('yatzy-name')||'';
+if(url){render();load();setInterval(()=>{if(!document.hidden)load()},3000)}
+else{try{const s=JSON.parse(store.get('yatzy2'));if(s&&s.v===2){S=s;view=S.turn}}catch(e){}render()}
+</script>
+</body>
+</html>
